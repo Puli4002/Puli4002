@@ -393,6 +393,7 @@ svg { display: block; }
 
 .product-desc {
   display: -webkit-box;
+  line-clamp: 1;
   -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
@@ -1019,15 +1020,15 @@ svg { display: block; }
 
 .head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-manage-chips { margin-bottom: 0; }
+.manage-chips { margin-bottom: 0; }
 
-menu-table { min-width: 760px; }
+.menu-table { min-width: 760px; }
 
-menu-item-cell { display: flex; align-items: center; gap: 10px; min
-/*Continuing the CSS from the cut-off line:*/
-menu-item-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.menu-table tbody tr { cursor: default; }
 
-menu-item-emoji {
+.menu-item-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+.menu-item-emoji {
   display: grid;
   place-items: center;
   width: 34px;
@@ -1273,6 +1274,8 @@ menu-item-emoji {
 
 .invoice-actions .spacer { flex: 1 1 auto; }
 
+.invoice-actions .icon-btn { width: 34px; height: 34px; }
+
 .pay-select {
   display: inline-flex;
   align-items: center;
@@ -1327,7 +1330,7 @@ menu-item-emoji {
 
 .invoice-brand h2 { font-size: 23px; line-height: 1.15; }
 
-.invoice-brand p { margin-top: 2px; font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+.invoice-brand p { margin-top: 2px; font-size: 11.5px; color: var(--muted); line-height: 1.55; white-space: pre-line; }
 
 .invoice-brand .tagline { color: var(--ink-soft); font-weight: 600; }
 
@@ -1462,6 +1465,7 @@ menu-item-emoji {
   margin-top: 10px;
   font-size: 11px;
   color: var(--ink-soft);
+  white-space: pre-line;
 }
 
 .invoice-note strong { color: var(--ink); }
@@ -1594,6 +1598,7 @@ menu-item-emoji {
 
   html, body {
     background: #fff !important;
+    overflow: visible !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -1608,6 +1613,8 @@ menu-item-emoji {
     backdrop-filter: none !important;
     animation: none !important;
   }
+
+  #invoiceOverlay[hidden] { display: none !important; }
 
   #invoiceOverlay .modal {
     max-width: none;
@@ -1642,7 +1649,7 @@ menu-item-emoji {
     <nav class="tabs" aria-label="Main navigation">
       <button type="button" class="tab is-active" data-view="pos">New order</button>
       <button type="button" class="tab" data-view="orders">
-        Orders <span class="tab-count" id="pendingCount">0</span>
+        Orders <span class="tab-count" id="pendingCount" hidden>0</span>
       </button>
       <button type="button" class="tab" data-view="menu">Menu</button>
     </nav>
@@ -1741,3 +1748,1726 @@ menu-item-emoji {
         </aside>
       </div>
     </section>
+
+    <!-- ============ ORDERS ============ -->
+    <section class="view" id="view-orders" hidden>
+      <div class="orders-head">
+        <div>
+          <h1>Orders</h1>
+          <p class="muted">Every bill, from open tabs to paid receipts.</p>
+        </div>
+        <button type="button" class="btn primary" data-view="pos">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+          New order
+        </button>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-ico" aria-hidden="true">💰</span>
+          <div><p>Today's sales</p><h2 id="statSales">$0.00</h2></div>
+        </div>
+        <div class="stat">
+          <span class="stat-ico" aria-hidden="true">⏳</span>
+          <div><p>Open bills</p><h2 id="statOpen">$0.00</h2></div>
+        </div>
+        <div class="stat">
+          <span class="stat-ico" aria-hidden="true">🧾</span>
+          <div><p>Orders today</p><h2 id="statOrders">0</h2></div>
+        </div>
+        <div class="stat">
+          <span class="stat-ico" aria-hidden="true">📈</span>
+          <div><p>Average bill</p><h2 id="statAvg">$0.00</h2></div>
+        </div>
+      </div>
+
+      <section class="panel orders-panel">
+        <div class="orders-toolbar">
+          <div class="segmented filter" id="orderFilter" role="group" aria-label="Filter orders">
+            <button type="button" class="seg is-active" data-filter="all">All</button>
+            <button type="button" class="seg" data-filter="pending">Pending</button>
+            <button type="button" class="seg" data-filter="paid">Paid</button>
+          </div>
+          <span class="muted" id="ordersSummary">0 orders</span>
+        </div>
+
+        <div class="table-wrap" id="ordersTableWrap" hidden>
+          <table class="orders-table">
+            <thead>
+              <tr>
+                <th>Bill</th>
+                <th>Customer</th>
+                <th>Type</th>
+                <th>Items</th>
+                <th>Time</th>
+                <th class="num">Total</th>
+                <th>Status</th>
+                <th class="num">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ordersBody"></tbody>
+          </table>
+        </div>
+
+        <div class="empty" id="ordersEmpty">
+          <span class="empty-emoji">🧾</span>
+          <h3>No orders yet</h3>
+          <p>New orders will show up here with their status and total.</p>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ MENU MANAGEMENT ============ -->
+    <section class="view" id="view-menu" hidden>
+      <div class="orders-head">
+        <div>
+          <h1>Menu</h1>
+          <p class="muted">Add, edit, and retire the items you sell.</p>
+        </div>
+        <div class="head-actions">
+          <button type="button" class="btn primary" id="addMenuItemBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14"></path>
+            </svg>
+            Add item
+          </button>
+        </div>
+      </div>
+
+      <section class="panel orders-panel">
+        <div class="orders-toolbar">
+          <div class="chips manage-chips" id="manageChips" aria-label="Filter menu by category"></div>
+          <span class="muted" id="menuSummary">0 items</span>
+        </div>
+
+        <div class="table-wrap" id="menuTableWrap" hidden>
+          <table class="orders-table menu-table">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th class="num">Price</th>
+                <th>Description</th>
+                <th class="num">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="menuBody"></tbody>
+          </table>
+        </div>
+
+        <div class="empty" id="menuManageEmpty">
+          <span class="empty-emoji">🍽️</span>
+          <h3>No items in this category</h3>
+          <p>Add an item or pick a different category.</p>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- ============ REVIEW ORDER ============ -->
+  <div class="overlay" id="reviewOverlay" hidden>
+    <div class="modal review-modal" role="dialog" aria-modal="true" aria-labelledby="reviewTitle">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">Almost there</p>
+          <h2 id="reviewTitle">Review order</h2>
+          <p class="muted" id="reviewMeta">No items</p>
+        </div>
+        <div class="head-right">
+          <button type="button" class="icon-btn" data-close="reviewOverlay" aria-label="Close review">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="review-body">
+        <div class="review-items">
+          <div class="section-head">
+            <h3>Items</h3>
+            <span class="muted" id="reviewCount">0 items</span>
+          </div>
+          <div class="review-list" id="reviewList"></div>
+          <label class="field">
+            <span>Order note</span>
+            <textarea id="reviewNote" rows="2" placeholder="No onions, extra hot, allergy notes…"></textarea>
+          </label>
+        </div>
+
+        <aside class="review-side">
+          <div class="section-head"><h3>Details</h3></div>
+
+          <label class="field">
+            <span>Order type</span>
+            <select id="reviewType">
+              <option value="dine-in">Dine-in</option>
+              <option value="takeaway">Takeaway</option>
+              <option value="delivery">Delivery</option>
+            </select>
+          </label>
+
+          <div class="field-row">
+            <label class="field">
+              <span>Customer</span>
+              <input id="reviewCustomer" placeholder="Walk-in customer" autocomplete="off" />
+            </label>
+            <label class="field">
+              <span>Phone</span>
+              <input id="reviewPhone" placeholder="Optional" inputmode="tel" autocomplete="off" />
+            </label>
+          </div>
+
+          <label class="field" id="reviewTableWrap">
+            <span>Table / seat</span>
+            <input id="reviewTable" placeholder="e.g. 4" autocomplete="off" />
+          </label>
+
+          <div class="field-row">
+            <label class="field">
+              <span>Discount %</span>
+              <input type="number" id="reviewDiscount" min="0" max="100" step="1" value="0" />
+            </label>
+            <label class="field">
+              <span>Payment</span>
+              <select id="reviewPayment">
+                <option>Cash</option>
+                <option>Card</option>
+                <option>Mobile</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="totals compact">
+            <div class="tline"><span>Subtotal</span><span id="rvSubtotal">$0.00</span></div>
+            <div class="tline"><span>Discount (<span id="rvDiscountPct">0</span>%)</span><span id="rvDiscount">$0.00</span></div>
+            <div class="tline"><span>Tax (<span id="rvTaxRate">8</span>%)</span><span id="rvTax">$0.00</span></div>
+            <div class="tline total"><span>Total</span><span id="rvTotal">$0.00</span></div>
+          </div>
+        </aside>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="text-btn" id="reviewBack">Back to menu</button>
+        <div class="foot-actions">
+          <button type="button" class="btn ghost" data-close="reviewOverlay">Cancel</button>
+          <button type="button" class="btn primary" id="confirmOrderBtn">Confirm order</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ INVOICE ============ -->
+  <div class="overlay" id="invoiceOverlay" hidden>
+    <div class="modal invoice-modal" role="dialog" aria-modal="true" aria-labelledby="invoiceTitle">
+      <div class="invoice-actions no-print">
+        <button type="button" class="btn primary" id="printInvoiceBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 9V3h12v6"></path>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+          Print
+        </button>
+        <button type="button" class="btn ghost" id="markPaidBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m5 13 4 4L19 7"></path>
+          </svg>
+          Mark paid
+        </button>
+        <span class="spacer"></span>
+        <label class="pay-select">Payment
+          <select id="invoicePayment">
+            <option>Cash</option>
+            <option>Card</option>
+            <option>Mobile</option>
+          </select>
+        </label>
+        <button type="button" class="icon-btn" data-close="invoiceOverlay" aria-label="Close invoice">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="invoice-sheet">
+        <div class="invoice-head">
+          <div class="invoice-brand">
+            <div class="invoice-logo" id="invoiceLogo">BB</div>
+            <div>
+              <h2 id="invoiceBrandName">Brew &amp; Bean Café</h2>
+              <p class="tagline" id="invoiceTagline">Coffee · Bakery · Kitchen</p>
+              <p id="invoiceAddress">12 Roastery Lane, Portland, OR 97205</p>
+              <p id="invoiceContact">(503) 555-0184 · hello@brewandbean.cafe</p>
+            </div>
+          </div>
+          <div class="invoice-title">
+            <h1 id="invoiceTitle">Invoice</h1>
+            <div class="inv-no" id="invoiceNo">BB-0000</div>
+            <div class="inv-date" id="invoiceDate">—</div>
+          </div>
+        </div>
+
+        <div class="invoice-parties">
+          <div>
+            <h4>Billed to</h4>
+            <p id="invoiceBillTo">Walk-in customer</p>
+          </div>
+          <div>
+            <h4>Order details</h4>
+            <p id="invoiceDetails">—</p>
+          </div>
+        </div>
+
+        <table class="invoice-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th class="qty">Qty</th>
+              <th class="price">Price</th>
+              <th class="num">Amount</th>
+            </tr>
+          </thead>
+          <tbody id="invoiceItems"></tbody>
+        </table>
+
+        <div class="invoice-foot">
+          <div class="invoice-words">
+            <h4>Amount in words</h4>
+            <p id="invoiceWords">Zero and 00/100 only</p>
+            <p class="invoice-note" id="invoiceNote" hidden></p>
+          </div>
+          <div class="invoice-totals">
+            <div class="tline"><span>Subtotal</span><span id="invSubtotal">$0.00</span></div>
+            <div class="tline" id="invDiscountRow" hidden><span>Discount (<span id="invDiscountPct">0</span>%)</span><span id="invDiscount">$0.00</span></div>
+            <div class="tline"><span>Tax (<span id="invTaxRate">8</span>%)</span><span id="invTax">$0.00</span></div>
+            <div class="tline total"><span>Total</span><span id="invTotal">$0.00</span></div>
+            <div class="invoice-paid-note" id="invoicePaidNote">Payment pending</div>
+          </div>
+        </div>
+
+        <div class="invoice-thanks" id="invoiceThanks">Thank you for supporting your local café.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MENU ITEM EDITOR ============ -->
+  <div class="overlay" id="menuItemOverlay" hidden>
+    <div class="modal menu-item-modal" role="dialog" aria-modal="true" aria-labelledby="menuItemTitle">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">Menu</p>
+          <h2 id="menuItemTitle">Add menu item</h2>
+          <p class="muted">Changes appear on the ordering screen right away.</p>
+        </div>
+        <div class="head-right">
+          <button type="button" class="icon-btn" data-close="menuItemOverlay" aria-label="Close menu editor">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="settings-grid">
+        <label class="field span2">
+          <span>Name</span>
+          <input id="miName" placeholder="e.g. Flat white" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>Category</span>
+          <select id="miCategory"></select>
+        </label>
+        <label class="field">
+          <span>Price</span>
+          <input type="number" id="miPrice" min="0" step="0.25" placeholder="0.00" inputmode="decimal" />
+        </label>
+        <label class="field">
+          <span>Emoji</span>
+          <input id="miEmoji" maxlength="8" placeholder="☕" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>Description</span>
+          <input id="miDesc" placeholder="Short description" autocomplete="off" />
+        </label>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="text-btn danger" id="miDeleteBtn" hidden>Delete item</button>
+        <div class="foot-actions">
+          <button type="button" class="btn ghost" data-close="menuItemOverlay">Cancel</button>
+          <button type="button" class="btn primary" id="miSaveBtn">Save item</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SETTINGS ============ -->
+  <div class="overlay" id="settingsOverlay" hidden>
+    <div class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">Business</p>
+          <h2 id="settingsTitle">Settings</h2>
+          <p class="muted">These details print on every invoice.</p>
+        </div>
+        <div class="head-right">
+          <button type="button" class="icon-btn" data-close="settingsOverlay" aria-label="Close settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="settings-grid">
+        <label class="field">
+          <span>Business name</span>
+          <input id="setName" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>Tagline</span>
+          <input id="setTagline" autocomplete="off" />
+        </label>
+        <label class="field span2">
+          <span>Address</span>
+          <textarea id="setAddress" rows="2"></textarea>
+        </label>
+        <label class="field">
+          <span>Phone</span>
+          <input id="setPhone" autocomplete="off" inputmode="tel" />
+        </label>
+        <label class="field">
+          <span>Email</span>
+          <input id="setEmail" autocomplete="off" inputmode="email" />
+        </label>
+        <label class="field">
+          <span>Currency symbol</span>
+          <input id="setCurrency" maxlength="3" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>Tax rate (%)</span>
+          <input type="number" id="setTax" min="0" max="100" step="0.1" inputmode="decimal" />
+        </label>
+        <label class="field">
+          <span>Bill prefix</span>
+          <input id="setPrefix" maxlength="8" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>Receipt footer</span>
+          <input id="setFooter" autocomplete="off" />
+        </label>
+      </div>
+
+      <div class="modal-foot">
+        <span class="muted">Saved on this device</span>
+        <div class="foot-actions">
+          <button type="button" class="btn ghost" data-close="settingsOverlay">Cancel</button>
+          <button type="button" class="btn primary" id="saveSettingsBtn">Save settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    /* ---------------- Data ---------------- */
+
+    const STORAGE_KEY = "brewbean.pos.v1";
+
+    const CATEGORIES = [
+      { id: "coffee", label: "Coffee" },
+      { id: "tea", label: "Tea" },
+      { id: "cold", label: "Cold drinks" },
+      { id: "bakery", label: "Bakery" },
+      { id: "mains", label: "Mains" },
+      { id: "desserts", label: "Desserts" }
+    ];
+    const CATEGORY_LABELS = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));
+
+    const TYPE_LABELS = {
+      "dine-in": "Dine-in",
+      "takeaway": "Takeaway",
+      "delivery": "Delivery"
+    };
+
+    const DEFAULT_SETTINGS = {
+      businessName: "Brew & Bean Café",
+      tagline: "Coffee · Bakery · Kitchen",
+      address: "12 Roastery Lane, Portland, OR 97205",
+      phone: "(503) 555-0184",
+      email: "hello@brewandbean.cafe",
+      currency: "$",
+      taxRate: 8,
+      invoicePrefix: "BB",
+      footerNote: "Thank you for supporting your local café."
+    };
+
+    const DEFAULT_MENU = [
+      { id: "espresso", name: "Espresso", category: "coffee", price: 3.0, emoji: "☕", desc: "Double shot, rich crema" },
+      { id: "americano", name: "Americano", category: "coffee", price: 3.5, emoji: "☕", desc: "Espresso, hot water" },
+      { id: "cappuccino", name: "Cappuccino", category: "coffee", price: 4.25, emoji: "☕", desc: "Velvety steamed milk" },
+      { id: "flat-white", name: "Flat white", category: "coffee", price: 4.5, emoji: "☕", desc: "Silky microfoam, double shot" },
+      { id: "caramel-latte", name: "Caramel latte", category: "coffee", price: 4.75, emoji: "☕", desc: "House caramel, oat milk option" },
+      { id: "mocha", name: "Mocha", category: "coffee", price: 5.0, emoji: "☕", desc: "Dark chocolate, espresso" },
+      { id: "earl-grey", name: "Earl Grey", category: "tea", price: 3.25, emoji: "🫖", desc: "Bergamot black tea" },
+      { id: "green-tea", name: "Green tea", category: "tea", price: 3.25, emoji: "🍵", desc: "Sencha, light and grassy" },
+      { id: "chai-latte", name: "Chai latte", category: "tea", price: 4.5, emoji: "🫖", desc: "Spiced black tea, steamed milk" },
+      { id: "peppermint", name: "Peppermint", category: "tea", price: 3.0, emoji: "🌿", desc: "Caffeine-free herbal" },
+      { id: "iced-latte", name: "Iced latte", category: "cold", price: 4.75, emoji: "🧊", desc: "Double shot over ice" },
+      { id: "cold-brew", name: "Cold brew", category: "cold", price: 4.5, emoji: "🥤", desc: "18-hour steep, smooth finish" },
+      { id: "iced-matcha", name: "Iced matcha", category: "cold", price: 5.25, emoji: "🍵", desc: "Ceremonial matcha, milk" },
+      { id: "lemonade", name: "Lemonade", category: "cold", price: 3.75, emoji: "🍋", desc: "Fresh squeezed, mint" },
+      { id: "butter-croissant", name: "Butter croissant", category: "bakery", price: 3.75, emoji: "🥐", desc: "Laminated, baked daily" },
+      { id: "almond-croissant", name: "Almond croissant", category: "bakery", price: 4.5, emoji: "🥐", desc: "Frangipane, toasted almonds" },
+      { id: "blueberry-muffin", name: "Blueberry muffin", category: "bakery", price: 3.5, emoji: "🧁", desc: "Wild berries, streusel top" },
+      { id: "cinnamon-roll", name: "Cinnamon roll", category: "bakery", price: 4.25, emoji: "🍥", desc: "Cream cheese glaze" },
+      { id: "avocado-toast", name: "Avocado toast", category: "mains", price: 9.5, emoji: "🥑", desc: "Sourdough, chili flakes" },
+      { id: "breakfast-sandwich", name: "Breakfast sandwich", category: "mains", price: 8.75, emoji: "🥪", desc: "Egg, cheddar, brioche" },
+      { id: "caprese-panini", name: "Caprese panini", category: "mains", price: 10.25, emoji: "🥪", desc: "Mozzarella, tomato, basil" },
+      { id: "soup-of-day", name: "Soup of the day", category: "mains", price: 7.5, emoji: "🍲", desc: "Ask your barista" },
+      { id: "chocolate-cake", name: "Chocolate cake", category: "desserts", price: 5.5, emoji: "🍰", desc: "Dark chocolate ganache" },
+      { id: "cheesecake", name: "Cheesecake", category: "desserts", price: 5.75, emoji: "🍰", desc: "Vanilla bean, berry coulis" },
+      { id: "tiramisu", name: "Tiramisu", category: "desserts", price: 6.0, emoji: "🍮", desc: "Espresso-soaked ladyfingers" },
+      { id: "brownie", name: "Brownie", category: "desserts", price: 4.0, emoji: "🍫", desc: "Walnut, sea salt" }
+    ];
+
+    const ICONS = {
+      eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
+      check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg>',
+      trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/></svg>',
+      pencil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>'
+    };
+
+    /* ---------------- State ---------------- */
+
+    function freshState() {
+      return {
+        settings: { ...DEFAULT_SETTINGS },
+        menu: DEFAULT_MENU.map((item) => ({ ...item })),
+        orders: [],
+        nextBill: 1041
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return freshState();
+        const saved = JSON.parse(raw);
+        if (!saved || typeof saved !== "object") return freshState();
+        return {
+          settings: { ...DEFAULT_SETTINGS, ...(saved.settings || {}) },
+          menu: Array.isArray(saved.menu) ? saved.menu : DEFAULT_MENU.map((item) => ({ ...item })),
+          orders: Array.isArray(saved.orders) ? saved.orders : [],
+          nextBill: Number.isFinite(saved.nextBill) ? saved.nextBill : 1041
+        };
+      } catch (error) {
+        return freshState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (error) {
+        /* Storage can be unavailable (private mode, file restrictions). The app still works in memory. */
+      }
+    }
+
+    let state = loadState();
+
+    const ui = {
+      view: "pos",
+      category: "all",
+      search: "",
+      manageCategory: "all",
+      orderFilter: "all",
+      cart: [],
+      orderType: "dine-in",
+      discount: 0,
+      review: null,
+      editingMenuItemId: null,
+      activeOrderId: null
+    };
+
+    /* ---------------- Element refs ---------------- */
+
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+
+    const el = {
+      brandMark: $("#brandMark"),
+      brandName: $("#brandName"),
+      clock: $("#clock"),
+      pendingCount: $("#pendingCount"),
+      settingsBtn: $("#settingsBtn"),
+      categoryChips: $("#categoryChips"),
+      productGrid: $("#productGrid"),
+      menuSearch: $("#menuSearch"),
+      menuEmpty: $("#menuEmpty"),
+      cartItems: $("#cartItems"),
+      cartMeta: $("#cartMeta"),
+      clearCartBtn: $("#clearCartBtn"),
+      orderTypeGroup: $("#orderTypeGroup"),
+      customerName: $("#customerName"),
+      customerPhone: $("#customerPhone"),
+      tableWrap: $("#tableWrap"),
+      tableNo: $("#tableNo"),
+      orderNote: $("#orderNote"),
+      discountInput: $("#discountInput"),
+      sumSubtotal: $("#sumSubtotal"),
+      sumDiscount: $("#sumDiscount"),
+      sumTax: $("#sumTax"),
+      sumTaxRate: $("#sumTaxRate"),
+      sumTotal: $("#sumTotal"),
+      placeOrderBtn: $("#placeOrderBtn"),
+      reviewOverlay: $("#reviewOverlay"),
+      reviewMeta: $("#reviewMeta"),
+      reviewList: $("#reviewList"),
+      reviewCount: $("#reviewCount"),
+      reviewNote: $("#reviewNote"),
+      reviewType: $("#reviewType"),
+      reviewCustomer: $("#reviewCustomer"),
+      reviewPhone: $("#reviewPhone"),
+      reviewTableWrap: $("#reviewTableWrap"),
+      reviewTable: $("#reviewTable"),
+      reviewDiscount: $("#reviewDiscount"),
+      reviewPayment: $("#reviewPayment"),
+      rvSubtotal: $("#rvSubtotal"),
+      rvDiscountPct: $("#rvDiscountPct"),
+      rvDiscount: $("#rvDiscount"),
+      rvTaxRate: $("#rvTaxRate"),
+      rvTax: $("#rvTax"),
+      rvTotal: $("#rvTotal"),
+      confirmOrderBtn: $("#confirmOrderBtn"),
+      reviewBack: $("#reviewBack"),
+      ordersBody: $("#ordersBody"),
+      ordersTableWrap: $("#ordersTableWrap"),
+      ordersEmpty: $("#ordersEmpty"),
+      ordersSummary: $("#ordersSummary"),
+      orderFilter: $("#orderFilter"),
+      statSales: $("#statSales"),
+      statOpen: $("#statOpen"),
+      statOrders: $("#statOrders"),
+      statAvg: $("#statAvg"),
+      menuBody: $("#menuBody"),
+      menuTableWrap: $("#menuTableWrap"),
+      menuManageEmpty: $("#menuManageEmpty"),
+      menuSummary: $("#menuSummary"),
+      manageChips: $("#manageChips"),
+      addMenuItemBtn: $("#addMenuItemBtn"),
+      menuItemOverlay: $("#menuItemOverlay"),
+      menuItemTitle: $("#menuItemTitle"),
+      miName: $("#miName"),
+      miCategory: $("#miCategory"),
+      miPrice: $("#miPrice"),
+      miEmoji: $("#miEmoji"),
+      miDesc: $("#miDesc"),
+      miDeleteBtn: $("#miDeleteBtn"),
+      miSaveBtn: $("#miSaveBtn"),
+      settingsOverlay: $("#settingsOverlay"),
+      setName: $("#setName"),
+      setTagline: $("#setTagline"),
+      setAddress: $("#setAddress"),
+      setPhone: $("#setPhone"),
+      setEmail: $("#setEmail"),
+      setCurrency: $("#setCurrency"),
+      setTax: $("#setTax"),
+      setPrefix: $("#setPrefix"),
+      setFooter: $("#setFooter"),
+      saveSettingsBtn: $("#saveSettingsBtn"),
+      invoiceOverlay: $("#invoiceOverlay"),
+      invoiceLogo: $("#invoiceLogo"),
+      invoiceBrandName: $("#invoiceBrandName"),
+      invoiceTagline: $("#invoiceTagline"),
+      invoiceAddress: $("#invoiceAddress"),
+      invoiceContact: $("#invoiceContact"),
+      invoiceTitle: $("#invoiceTitle"),
+      invoiceNo: $("#invoiceNo"),
+      invoiceDate: $("#invoiceDate"),
+      invoiceBillTo: $("#invoiceBillTo"),
+      invoiceDetails: $("#invoiceDetails"),
+      invoiceItems: $("#invoiceItems"),
+      invoiceWords: $("#invoiceWords"),
+      invoiceNote: $("#invoiceNote"),
+      invSubtotal: $("#invSubtotal"),
+      invDiscountRow: $("#invDiscountRow"),
+      invDiscountPct: $("#invDiscountPct"),
+      invDiscount: $("#invDiscount"),
+      invTaxRate: $("#invTaxRate"),
+      invTax: $("#invTax"),
+      invTotal: $("#invTotal"),
+      invoicePaidNote: $("#invoicePaidNote"),
+      invoiceThanks: $("#invoiceThanks"),
+      printInvoiceBtn: $("#printInvoiceBtn"),
+      markPaidBtn: $("#markPaidBtn"),
+      invoicePayment: $("#invoicePayment"),
+      toasts: $("#toasts")
+    };
+
+    /* ---------------- Helpers ---------------- */
+
+    const ESC_MAP = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+    const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (ch) => ESC_MAP[ch]);
+
+    const round2 = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+    const trimNum = (value) => String(Number(Number(value).toFixed(2)));
+    const uid = (prefix) => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
+    function money(value) {
+      const amount = Number.isFinite(Number(value)) ? Number(value) : 0;
+      return state.settings.currency + amount.toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function typeLabel(type) {
+      return TYPE_LABELS[type] || "Dine-in";
+    }
+
+    function initials(name) {
+      const words = String(name || "").replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/).filter(Boolean);
+      if (!words.length) return "BB";
+      return (words[0][0] + (words[1] ? words[1][0] : "")).toUpperCase();
+    }
+
+    function fmtTime(iso) {
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return "—";
+      const sameDay = date.toDateString() === new Date().toDateString();
+      return sameDay
+        ? date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+        : date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    }
+
+    function fmtDateTime(iso) {
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return "—";
+      return date.toLocaleString(undefined, {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit"
+      });
+    }
+
+    function calcTotals(items, discountPct, taxRate) {
+      const subtotal = round2(items.reduce((sum, item) => sum + item.price * item.qty, 0));
+      const pct = clamp(Number(discountPct) || 0, 0, 100);
+      const discount = round2((subtotal * pct) / 100);
+      const taxable = subtotal - discount;
+      const tax = round2((taxable * (Number(taxRate) || 0)) / 100);
+      return {
+        subtotal,
+        discountPct: pct,
+        discount,
+        tax,
+        total: round2(taxable + tax)
+      };
+    }
+
+    const ONES = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+    const TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+
+    function wordsUnderThousand(value) {
+      let n = value;
+      let out = "";
+      if (n >= 100) {
+        out += `${ONES[Math.floor(n / 100)]} Hundred`;
+        n %= 100;
+        if (n) out += " ";
+      }
+      if (n >= 20) {
+        out += TENS[Math.floor(n / 10)];
+        if (n % 10) out += `-${ONES[n % 10]}`;
+      } else if (n > 0) {
+        out += ONES[n];
+      }
+      return out;
+    }
+
+    function intToWords(value) {
+      let n = Math.floor(Math.abs(value));
+      if (n === 0) return "Zero";
+      const scales = [[1e9, "Billion"], [1e6, "Million"], [1e3, "Thousand"]];
+      const parts = [];
+      for (const [size, label] of scales) {
+        if (n >= size) {
+          parts.push(`${wordsUnderThousand(Math.floor(n / size))} ${label}`);
+          n %= size;
+        }
+      }
+      if (n > 0) parts.push(wordsUnderThousand(n));
+      return parts.join(" ");
+    }
+
+    function amountInWords(amount) {
+      const centsTotal = Math.round(Number(amount || 0) * 100);
+      const whole = Math.floor(centsTotal / 100);
+      const cents = centsTotal % 100;
+      return `${intToWords(whole)} and ${String(cents).padStart(2, "0")}/100 only`;
+    }
+
+    function cartDetails() {
+      return ui.cart
+        .map((line) => {
+          const item = state.menu.find((entry) => entry.id === line.id);
+          return item ? { ...item, qty: line.qty } : null;
+        })
+        .filter(Boolean);
+    }
+
+    function toast(message, kind = "") {
+      const node = document.createElement("div");
+      node.className = `toast ${kind}`.trim();
+      node.textContent = message;
+      el.toasts.appendChild(node);
+      window.setTimeout(() => {
+        node.classList.add("leaving");
+        window.setTimeout(() => node.remove(), 220);
+      }, 3200);
+    }
+
+    function openOverlay(id) {
+      const overlay = document.getElementById(id);
+      if (!overlay) return;
+      overlay.hidden = false;
+      document.body.classList.add("modal-open");
+      const modal = overlay.querySelector(".modal");
+      if (modal) {
+        modal.setAttribute("tabindex", "-1");
+        modal.focus({ preventScroll: true });
+      }
+    }
+
+    function closeOverlay(id) {
+      const overlay = document.getElementById(id);
+      if (!overlay) return;
+      overlay.hidden = true;
+      if (!document.querySelector(".overlay:not([hidden])")) {
+        document.body.classList.remove("modal-open");
+      }
+    }
+
+    function handleOverlayClose(id) {
+      if (id === "reviewOverlay") {
+        closeReview(true);
+      } else if (id === "invoiceOverlay") {
+        closeInvoice();
+      } else {
+        closeOverlay(id);
+      }
+    }
+
+    /* ---------------- Render: shell + POS ---------------- */
+
+    function renderBrand() {
+      const settings = state.settings;
+      el.brandName.textContent = settings.businessName;
+      el.brandMark.textContent = initials(settings.businessName);
+      document.title = `${settings.businessName} — Billing`;
+    }
+
+    function renderTaxLabel() {
+      el.sumTaxRate.textContent = trimNum(state.settings.taxRate);
+    }
+
+    function renderCategoryChips() {
+      const chips = [{ id: "all", label: "All" }, ...CATEGORIES];
+      el.categoryChips.innerHTML = chips
+        .map((chip) => `<button type="button" class="chip ${ui.category === chip.id ? "is-active" : ""}" data-category="${chip.id}">${chip.label}</button>`)
+        .join("");
+    }
+
+    function renderProducts() {
+      const query = ui.search.trim().toLowerCase();
+      const items = state.menu.filter((item) => {
+        const inCategory = ui.category === "all" || item.category === ui.category;
+        const haystack = `${item.name} ${item.desc} ${CATEGORY_LABELS[item.category] || ""}`.toLowerCase();
+        return inCategory && (!query || haystack.includes(query));
+      });
+
+      el.productGrid.innerHTML = items
+        .map((item) => `
+          <button type="button" class="product" data-cat="${esc(item.category)}" data-add="${esc(item.id)}">
+            <span class="product-emoji">${esc(item.emoji)}</span>
+            <span class="product-name">${esc(item.name)}</span>
+            <span class="product-desc">${esc(item.desc)}</span>
+            <span class="product-foot">
+              <span class="product-price">${money(item.price)}</span>
+              <span class="add-dot" aria-hidden="true">+</span>
+            </span>
+          </button>`)
+        .join("");
+
+      el.menuEmpty.hidden = items.length > 0;
+    }
+
+    function updateCartMeta() {
+      const qty = cartDetails().reduce((sum, item) => sum + item.qty, 0);
+      el.cartMeta.textContent = qty
+        ? `${qty} item${qty === 1 ? "" : "s"} · ${typeLabel(ui.orderType)}`
+        : "No items yet";
+    }
+
+    function renderCart() {
+      const items = cartDetails();
+
+      if (!items.length) {
+        el.cartItems.innerHTML = `
+          <div class="cart-empty">
+            <span class="empty-emoji">🧺</span>
+            <p>Your cart is empty</p>
+            <span>Tap a menu item to start a bill.</span>
+          </div>`;
+      } else {
+        el.cartItems.innerHTML = items
+          .map((item) => `
+            <div class="cart-item">
+              <span class="ci-emoji">${esc(item.emoji)}</span>
+              <div class="ci-body">
+                <div class="ci-top">
+                  <span class="ci-name">${esc(item.name)}</span>
+                  <button type="button" class="ci-remove" data-remove="${esc(item.id)}" aria-label="Remove ${esc(item.name)}">×</button>
+                </div>
+                <div class="ci-bottom">
+                  <span class="ci-price">${money(item.price)}</span>
+                  <span class="stepper">
+                    <button type="button" data-dec="${esc(item.id)}" aria-label="Decrease ${esc(item.name)}">−</button>
+                    <span>${item.qty}</span>
+                    <button type="button" data-inc="${esc(item.id)}" aria-label="Increase ${esc(item.name)}">+</button>
+                  </span>
+                  <span class="ci-total">${money(item.price * item.qty)}</span>
+                </div>
+              </div>
+            </div>`)
+          .join("");
+      }
+
+      el.clearCartBtn.disabled = items.length === 0;
+      el.placeOrderBtn.disabled = items.length === 0;
+      updateCartMeta();
+    }
+
+    function renderTotals() {
+      const totals = calcTotals(cartDetails(), ui.discount, state.settings.taxRate);
+      el.sumSubtotal.textContent = money(totals.subtotal);
+      el.sumDiscount.textContent = money(totals.discount);
+      el.sumTax.textContent = money(totals.tax);
+      el.sumTotal.textContent = money(totals.total);
+      renderTaxLabel();
+    }
+
+    function syncOrderTypeUI() {
+      $$("#orderTypeGroup .seg").forEach((button) => {
+        button.classList.toggle("is-active", button.dataset.type === ui.orderType);
+      });
+      el.tableWrap.hidden = ui.orderType !== "dine-in";
+      updateCartMeta();
+    }
+
+    function addToCart(id) {
+      if (!state.menu.some((item) => item.id === id)) return;
+      const line = ui.cart.find((entry) => entry.id === id);
+      if (line) line.qty += 1;
+      else ui.cart.push({ id, qty: 1 });
+      renderCart();
+      renderTotals();
+    }
+
+    function changeQty(id, delta) {
+      const line = ui.cart.find((entry) => entry.id === id);
+      if (!line) return;
+      line.qty += delta;
+      if (line.qty <= 0) ui.cart = ui.cart.filter((entry) => entry.id !== id);
+      renderCart();
+      renderTotals();
+    }
+
+    function removeLine(id) {
+      ui.cart = ui.cart.filter((entry) => entry.id !== id);
+      renderCart();
+      renderTotals();
+    }
+
+    /* ---------------- Review order ---------------- */
+
+    function updateReviewMeta() {
+      if (!ui.review) return;
+      const qty = ui.review.items.reduce((sum, item) => sum + item.qty, 0);
+      const label = `${qty} item${qty === 1 ? "" : "s"}`;
+      el.reviewMeta.textContent = `${label} · ${typeLabel(ui.review.type)}`;
+      el.reviewCount.textContent = label;
+    }
+
+    function syncReviewTableVisibility() {
+      if (!ui.review) return;
+      el.reviewTableWrap.hidden = ui.review.type !== "dine-in";
+    }
+
+    function renderReviewItems() {
+      const items = ui.review.items;
+
+      if (!items.length) {
+        el.reviewList.innerHTML = `
+          <div class="cart-empty">
+            <span class="empty-emoji">🧺</span>
+            <p>No items left</p>
+            <span>Go back and add something to the bill.</span>
+          </div>`;
+      } else {
+        el.reviewList.innerHTML = items
+          .map((item) => `
+            <div class="review-item">
+              <span class="ri-emoji">${esc(item.emoji)}</span>
+              <div class="ri-main">
+                <strong>${esc(item.name)}</strong>
+                <span>${money(item.price)} each</span>
+              </div>
+              <span class="stepper">
+                <button type="button" data-rdec="${esc(item.id)}" aria-label="Decrease ${esc(item.name)}">−</button>
+                <span>${item.qty}</span>
+                <button type="button" data-rinc="${esc(item.id)}" aria-label="Increase ${esc(item.name)}">+</button>
+              </span>
+              <span class="ri-total">${money(item.price * item.qty)}</span>
+              <button type="button" class="ri-remove" data-rremove="${esc(item.id)}" aria-label="Remove ${esc(item.name)}">×</button>
+            </div>`)
+          .join("");
+      }
+
+      el.confirmOrderBtn.disabled = items.length === 0;
+      updateReviewMeta();
+    }
+
+    function renderReviewTotals() {
+      if (!ui.review) return;
+      const totals = calcTotals(ui.review.items, ui.review.discount, state.settings.taxRate);
+      el.rvSubtotal.textContent = money(totals.subtotal);
+      el.rvDiscountPct.textContent = trimNum(totals.discountPct);
+      el.rvDiscount.textContent = money(totals.discount);
+      el.rvTaxRate.textContent = trimNum(state.settings.taxRate);
+      el.rvTax.textContent = money(totals.tax);
+      el.rvTotal.textContent = money(totals.total);
+    }
+
+    function openReview() {
+      const items = cartDetails();
+      if (!items.length) return;
+
+      ui.review = {
+        items: items.map((item) => ({ ...item })),
+        type: ui.orderType,
+        customer: el.customerName.value.trim(),
+        phone: el.customerPhone.value.trim(),
+        table: el.tableNo.value.trim(),
+        note: el.orderNote.value.trim(),
+        discount: ui.discount,
+        payment: "Cash"
+      };
+
+      el.reviewType.value = ui.review.type;
+      el.reviewCustomer.value = ui.review.customer;
+      el.reviewPhone.value = ui.review.phone;
+      el.reviewTable.value = ui.review.table;
+      el.reviewNote.value = ui.review.note;
+      el.reviewDiscount.value = ui.review.discount;
+      el.reviewPayment.value = ui.review.payment;
+
+      syncReviewTableVisibility();
+      renderReviewItems();
+      renderReviewTotals();
+      openOverlay("reviewOverlay");
+    }
+
+    function closeReview(syncBack) {
+      if (!ui.review) {
+        closeOverlay("reviewOverlay");
+        return;
+      }
+
+      if (syncBack) {
+        ui.cart = ui.review.items.map((item) => ({ id: item.id, qty: item.qty }));
+        ui.orderType = ui.review.type;
+        ui.discount = ui.review.discount;
+        el.customerName.value = ui.review.customer;
+        el.customerPhone.value = ui.review.phone;
+        el.tableNo.value = ui.review.table;
+        el.orderNote.value = ui.review.note;
+        el.discountInput.value = ui.discount;
+        syncOrderTypeUI();
+        renderCart();
+        renderTotals();
+      }
+
+      ui.review = null;
+      closeOverlay("reviewOverlay");
+    }
+
+    function confirmReviewOrder() {
+      const review = ui.review;
+      if (!review || !review.items.length) return;
+
+      const totals = calcTotals(review.items, review.discount, state.settings.taxRate);
+      const settings = state.settings;
+      const order = {
+        id: uid("order"),
+        billNo: `${settings.invoicePrefix}-${String(state.nextBill).padStart(4, "0")}`,
+        createdAt: new Date().toISOString(),
+        type: review.type,
+        customerName: review.customer.trim() || "Walk-in customer",
+        customerPhone: review.phone.trim(),
+        table: review.type === "dine-in" ? review.table.trim() : "",
+        note: review.note.trim(),
+        items: review.items.map((item) => ({
+          id: item.id,
+          name: item.name,
+          emoji: item.emoji,
+          price: item.price,
+          qty: item.qty
+        })),
+        discountPct: totals.discountPct,
+        taxRate: state.settings.taxRate,
+        payment: review.payment,
+        status: "pending",
+        paidAt: null,
+        subtotal: totals.subtotal,
+        discount: totals.discount,
+        tax: totals.tax,
+        total: totals.total
+      };
+
+      state.orders.unshift(order);
+      state.nextBill += 1;
+      saveState();
+
+      ui.review = null;
+      closeOverlay("reviewOverlay");
+      resetPosForm();
+      renderAll();
+      openInvoice(order.id);
+      toast(`Order ${order.billNo} created — payment pending`, "success");
+    }
+
+    function resetPosForm() {
+      ui.cart = [];
+      ui.orderType = "dine-in";
+      ui.discount = 0;
+      el.customerName.value = "";
+      el.customerPhone.value = "";
+      el.tableNo.value = "";
+      el.orderNote.value = "";
+      el.discountInput.value = "0";
+      syncOrderTypeUI();
+      renderCart();
+      renderTotals();
+    }
+
+    /* ---------------- Orders ---------------- */
+
+    function renderPendingBadge() {
+      const count = state.orders.filter((order) => order.status === "pending").length;
+      el.pendingCount.textContent = String(count);
+      el.pendingCount.hidden = count === 0;
+    }
+
+    function renderStats() {
+      const today = new Date().toDateString();
+      const todays = state.orders.filter((order) => new Date(order.createdAt).toDateString() === today);
+      const paidToday = todays.filter((order) => order.status === "paid");
+      const sales = paidToday.reduce((sum, order) => sum + order.total, 0);
+      const open = state.orders.filter((order) => order.status === "pending");
+      const openTotal = open.reduce((sum, order) => sum + order.total, 0);
+      const average = paidToday.length ? sales / paidToday.length : 0;
+
+      el.statSales.textContent = money(sales);
+      el.statOpen.textContent = money(openTotal);
+      el.statOrders.textContent = String(todays.length);
+      el.statAvg.textContent = money(average);
+    }
+
+    function orderRow(order) {
+      const qty = order.items.reduce((sum, item) => sum + item.qty, 0);
+      const actions = [
+        `<button type="button" class="row-btn" data-act="view" data-id="${esc(order.id)}" title="View invoice" aria-label="View invoice ${esc(order.billNo)}">${ICONS.eye}</button>`,
+        order.status === "pending"
+          ? `<button type="button" class="row-btn" data-act="pay" data-id="${esc(order.id)}" title="Mark paid" aria-label="Mark ${esc(order.billNo)} paid">${ICONS.check}</button>`
+          : "",
+        `<button type="button" class="row-btn danger" data-act="delete" data-id="${esc(order.id)}" title="Delete order" aria-label="Delete ${esc(order.billNo)}">${ICONS.trash}</button>`
+      ].join("");
+
+      return `
+        <tr data-order="${esc(order.id)}">
+          <td class="bill-no">${esc(order.billNo)}</td>
+          <td>
+            <div class="cust-cell">
+              <strong>${esc(order.customerName)}</strong>
+              ${order.customerPhone ? `<span>${esc(order.customerPhone)}</span>` : ""}
+            </div>
+          </td>
+          <td><span class="type-chip">${typeLabel(order.type)}</span></td>
+          <td class="nowrap">${qty} item${qty === 1 ? "" : "s"}</td>
+          <td class="nowrap">${esc(fmtTime(order.createdAt))}</td>
+          <td class="num"><strong>${money(order.total)}</strong></td>
+          <td><span class="status ${order.status === "paid" ? "paid" : "pending"}">${order.status === "paid" ? "Paid" : "Pending"}</span></td>
+          <td><div class="row-actions">${actions}</div></td>
+        </tr>`;
+    }
+
+    function renderOrders() {
+      const filtered = state.orders.filter((order) => ui.orderFilter === "all" || order.status === ui.orderFilter);
+      const emptyHeading = el.ordersEmpty.querySelector("h3");
+      const emptyCopy = el.ordersEmpty.querySelector("p");
+
+      el.ordersSummary.textContent = `${filtered.length} ${filtered.length === 1 ? "order" : "orders"}`;
+      el.ordersEmpty.hidden = filtered.length > 0;
+      el.ordersTableWrap.hidden = filtered.length === 0;
+      el.ordersBody.innerHTML = filtered.map(orderRow).join("");
+
+      if (!filtered.length) {
+        if (ui.orderFilter === "pending") {
+          emptyHeading.textContent = "No pending bills";
+          emptyCopy.textContent = "Every order has been paid. Nice work.";
+        } else if (ui.orderFilter === "paid") {
+          emptyHeading.textContent = "No paid orders yet";
+          emptyCopy.textContent = "Mark a bill as paid and it will show up here.";
+        } else {
+          emptyHeading.textContent = "No orders yet";
+          emptyCopy.textContent = "New orders will show up here with their status and total.";
+        }
+      }
+
+      renderStats();
+      renderPendingBadge();
+    }
+
+    function markPaid(id) {
+      const order = state.orders.find((entry) => entry.id === id);
+      if (!order || order.status === "paid") return;
+
+      order.status = "paid";
+      order.paidAt = new Date().toISOString();
+      saveState();
+      renderOrders();
+
+      if (ui.activeOrderId === id) renderInvoice();
+      toast(`${order.billNo} marked as paid`, "success");
+    }
+
+    function deleteOrder(id) {
+      const order = state.orders.find((entry) => entry.id === id);
+      if (!order) return;
+      if (!window.confirm(`Delete ${order.billNo}? This can't be undone.`)) return;
+
+      state.orders = state.orders.filter((entry) => entry.id !== id);
+      saveState();
+
+      if (ui.activeOrderId === id) closeInvoice();
+      renderOrders();
+      toast(`${order.billNo} deleted`);
+    }
+
+    /* ---------------- Invoice ---------------- */
+
+    function openInvoice(id) {
+      const order = state.orders.find((entry) => entry.id === id);
+      if (!order) return;
+      ui.activeOrderId = id;
+      renderInvoice();
+      openOverlay("invoiceOverlay");
+    }
+
+    function closeInvoice() {
+      closeOverlay("invoiceOverlay");
+      ui.activeOrderId = null;
+    }
+
+    function renderInvoice() {
+      const order = state.orders.find((entry) => entry.id === ui.activeOrderId);
+      if (!order) {
+        closeInvoice();
+        return;
+      }
+
+      const settings = state.settings;
+
+      el.invoiceLogo.textContent = initials(settings.businessName);
+      el.invoiceBrandName.textContent = settings.businessName;
+      el.invoiceTagline.textContent = settings.tagline;
+      el.invoiceAddress.textContent = settings.address;
+      el.invoiceContact.textContent = [settings.phone, settings.email].filter(Boolean).join(" · ");
+      el.invoiceTitle.textContent = order.status === "paid" ? "Receipt" : "Invoice";
+      el.invoiceNo.textContent = order.billNo;
+      el.invoiceDate.textContent = fmtDateTime(order.createdAt);
+      el.invoiceThanks.textContent = settings.footerNote || "Thank you for your visit.";
+
+      el.invoiceBillTo.innerHTML = `<strong>${esc(order.customerName)}</strong>${order.customerPhone ? `<br>${esc(order.customerPhone)}` : ""}`;
+
+      const details = [
+        `${typeLabel(order.type)}${order.table ? ` · Table ${esc(order.table)}` : ""}`,
+        `${esc(order.payment)}${order.status === "paid" && order.paidAt ? ` · Paid ${esc(fmtTime(order.paidAt))}` : ""}`
+      ];
+      el.invoiceDetails.innerHTML = details.join("<br>");
+
+      el.invoiceItems.innerHTML = order.items
+        .map((item) => `
+          <tr>
+            <td class="item-name">
+              <strong>${esc(item.name)}</strong>
+              <span>${esc(item.emoji)} ${money(item.price)} each</span>
+            </td>
+            <td class="qty">${item.qty}</td>
+            <td class="price">${money(item.price)}</td>
+            <td class="num">${money(item.price * item.qty)}</td>
+          </tr>`)
+        .join("");
+
+      el.invSubtotal.textContent = money(order.subtotal);
+      el.invDiscountPct.textContent = trimNum(order.discountPct || 0);
+      el.invDiscount.textContent = money(order.discount);
+      el.invDiscountRow.hidden = !(order.discount > 0);
+      el.invTaxRate.textContent = trimNum(order.taxRate);
+      el.invTax.textContent = money(order.tax);
+      el.invTotal.textContent = money(order.total);
+
+      el.invoiceWords.textContent = amountInWords(order.total);
+
+      el.invoiceNote.hidden = !order.note;
+      el.invoiceNote.innerHTML = order.note ? `<strong>Note:</strong> ${esc(order.note)}` : "";
+
+      el.invoicePaidNote.className = `invoice-paid-note${order.status === "paid" ? "" : " pending-note"}`;
+      el.invoicePaidNote.textContent = order.status === "paid"
+        ? `✓ Paid${order.paidAt ? ` ${fmtDateTime(order.paidAt)}` : ""} · ${order.payment}`
+        : `Payment pending · ${order.payment}`;
+
+      el.markPaidBtn.hidden = order.status === "paid";
+      el.invoicePayment.value = order.payment;
+    }
+
+    /* ---------------- Menu management ---------------- */
+
+    function renderManageChips() {
+      const chips = [{ id: "all", label: "All" }, ...CATEGORIES];
+      el.manageChips.innerHTML = chips
+        .map((chip) => `<button type="button" class="chip ${ui.manageCategory === chip.id ? "is-active" : ""}" data-manage-category="${chip.id}">${chip.label}</button>`)
+        .join("");
+    }
+
+    function menuRow(item) {
+      const actions = `
+        <button type="button" class="row-btn" data-act="edit" data-id="${esc(item.id)}" title="Edit item" aria-label="Edit ${esc(item.name)}">${ICONS.pencil}</button>
+        <button type="button" class="row-btn danger" data-act="delete" data-id="${esc(item.id)}" title="Delete item" aria-label="Delete ${esc(item.name)}">${ICONS.trash}</button>`;
+
+      return `
+        <tr>
+          <td>
+            <div class="menu-item-cell">
+              <span class="menu-item-emoji">${esc(item.emoji)}</span>
+              <div class="menu-item-text">
+                <strong>${esc(item.name)}</strong>
+                <span>${CATEGORY_LABELS[item.category] || "Uncategorised"}</span>
+              </div>
+            </div>
+          </td>
+          <td class="num">${money(item.price)}</td>
+          <td class="desc-cell">${esc(item.desc) || "—"}</td>
+          <td class="num"><div class="row-actions">${actions}</div></td>
+        </tr>`;
+    }
+
+    function renderManageMenu() {
+      const items = state.menu.filter((item) => ui.manageCategory === "all" || item.category === ui.manageCategory);
+
+      el.menuSummary.textContent = `${items.length} of ${state.menu.length} item${state.menu.length === 1 ? "" : "s"}`;
+      el.menuManageEmpty.hidden = items.length > 0;
+      el.menuTableWrap.hidden = items.length === 0;
+      el.menuBody.innerHTML = items.map(menuRow).join("");
+    }
+
+    function openMenuItemModal(id) {
+      const item = id ? state.menu.find((entry) => entry.id === id) : null;
+      ui.editingMenuItemId = item ? item.id : null;
+
+      el.menuItemTitle.textContent = item ? "Edit menu item" : "Add menu item";
+      el.miName.value = item ? item.name : "";
+      el.miCategory.value = item ? item.category : (ui.manageCategory === "all" ? CATEGORIES[0].id : ui.manageCategory);
+      el.miPrice.value = item ? item.price : "";
+      el.miEmoji.value = item ? item.emoji : "";
+      el.miDesc.value = item ? item.desc : "";
+      el.miDeleteBtn.hidden = !item;
+
+      openOverlay("menuItemOverlay");
+    }
+
+    function saveMenuItem() {
+      const name = el.miName.value.trim();
+      const price = Number.parseFloat(el.miPrice.value);
+
+      if (!name) {
+        toast("Give the item a name", "error");
+        el.miName.focus();
+        return;
+      }
+      if (!Number.isFinite(price) || price < 0) {
+        toast("Enter a valid price", "error");
+        el.miPrice.focus();
+        return;
+      }
+
+      const data = {
+        name,
+        category: el.miCategory.value,
+        price: round2(price),
+        emoji: el.miEmoji.value.trim() || "🍽️",
+        desc: el.miDesc.value.trim()
+      };
+
+      if (ui.editingMenuItemId) {
+        const item = state.menu.find((entry) => entry.id === ui.editingMenuItemId);
+        if (item) Object.assign(item, data);
+        toast("Menu item updated", "success");
+      } else {
+        state.menu.push({ id: uid("item"), ...data });
+        toast("Menu item added", "success");
+      }
+
+      saveState();
+      closeOverlay("menuItemOverlay");
+      renderAll();
+    }
+
+    function deleteMenuItem(id) {
+      const item = state.menu.find((entry) => entry.id === id);
+      if (!item) return;
+      if (!window.confirm(`Delete "${item.name}" from the menu?`)) return;
+
+      state.menu = state.menu.filter((entry) => entry.id !== id);
+      ui.cart = ui.cart.filter((line) => line.id !== id);
+      saveState();
+      closeOverlay("menuItemOverlay");
+      renderAll();
+      toast(`"${item.name}" removed`, "success");
+    }
+
+    /* ---------------- Settings ---------------- */
+
+    function openSettings() {
+      const settings = state.settings;
+      el.setName.value = settings.businessName;
+      el.setTagline.value = settings.tagline;
+      el.setAddress.value = settings.address;
+      el.setPhone.value = settings.phone;
+      el.setEmail.value = settings.email;
+      el.setCurrency.value = settings.currency;
+      el.setTax.value = settings.taxRate;
+      el.setPrefix.value = settings.invoicePrefix;
+      el.setFooter.value = settings.footerNote;
+      openOverlay("settingsOverlay");
+    }
+
+    function saveSettings() {
+      const name = el.setName.value.trim();
+      if (!name) {
+        toast("Business name can't be empty", "error");
+        el.setName.focus();
+        return;
+      }
+
+      const tax = Number.parseFloat(el.setTax.value);
+      const prefix = el.setPrefix.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8) || "BB";
+
+      state.settings = {
+        ...state.settings,
+        businessName: name,
+        tagline: el.setTagline.value.trim(),
+        address: el.setAddress.value.trim(),
+        phone: el.setPhone.value.trim(),
+        email: el.setEmail.value.trim(),
+        currency: el.setCurrency.value.trim() || "$",
+        taxRate: Number.isFinite(tax) ? clamp(tax, 0, 100) : 0,
+        invoicePrefix: prefix,
+        footerNote: el.setFooter.value.trim()
+      };
+
+      saveState();
+      renderAll();
+      closeOverlay("settingsOverlay");
+      toast("Settings saved", "success");
+    }
+
+    /* ---------------- Views ---------------- */
+
+    function switchView(view) {
+      if (!["pos", "orders", "menu"].includes(view)) return;
+      ui.view = view;
+
+      $$(".view").forEach((section) => {
+        section.hidden = section.id !== `view-${view}`;
+      });
+      $$(".tab").forEach((tab) => {
+        tab.classList.toggle("is-active", tab.dataset.view === view);
+      });
+
+      if (view === "orders") renderOrders();
+      if (view === "menu") renderManageMenu();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderAll() {
+      renderBrand();
+      renderTaxLabel();
+      renderCategoryChips();
+      renderProducts();
+      renderCart();
+      renderTotals();
+      renderOrders();
+      renderManageChips();
+      renderManageMenu();
+      renderPendingBadge();
+    }
+
+    /* ---------------- Events ---------------- */
+
+    function bindEvents() {
+      document.addEventListener("click", (event) => {
+        const viewButton = event.target.closest("[data-view]");
+        if (viewButton) {
+          switchView(viewButton.dataset.view);
+          return;
+        }
+
+        const closeButton = event.target.closest("[data-close]");
+        if (closeButton) {
+          handleOverlayClose(closeButton.dataset.close);
+        }
+      });
+
+      el.settingsBtn.addEventListener("click", openSettings);
+
+      el.menuSearch.addEventListener("input", () => {
+        ui.search = el.menuSearch.value;
+        renderProducts();
+      });
+
+      el.categoryChips.addEventListener("click", (event) => {
+        const chip = event.target.closest("[data-category]");
+        if (!chip) return;
+        ui.category = chip.dataset.category;
+        renderCategoryChips();
+        renderProducts();
+      });
+
+      el.productGrid.addEventListener("click", (event) => {
+        const product = event.target.closest("[data-add]");
+        if (product) addToCart(product.dataset.add);
+      });
+
+      el.cartItems.addEventListener("click", (event) => {
+        const inc = event.target.closest("[data-inc]");
+        const dec = event.target.closest("[data-dec]");
+        const remove = event.target.closest("[data-remove]");
+
+        if (inc) changeQty(inc.dataset.inc, 1);
+        else if (dec) changeQty(dec.dataset.dec, -1);
+        else if (remove) removeLine(remove.dataset.remove);
+      });
+
+      el.clearCartBtn.addEventListener("click", () => {
+        resetPosForm();
+        toast("Order cleared");
+      });
+
+      el.orderTypeGroup.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-type]");
+        if (!button) return;
+        ui.orderType = button.dataset.type;
+        syncOrderTypeUI();
+      });
+
+      el.discountInput.addEventListener("input", () => {
+        const value = el.discountInput.valueAsNumber;
+        ui.discount = Number.isFinite(value) ? clamp(value, 0, 100) : 0;
+        renderTotals();
+      });
+
+      el.discountInput.addEventListener("blur", () => {
+        el.discountInput.value = ui.discount;
+      });
+
+      el.placeOrderBtn.addEventListener("click", openReview);
+
+      el.reviewList.addEventListener("click", (event) => {
+        if (!ui.review) return;
+        const inc = event.target.closest("[data-rinc]");
+        const dec = event.target.closest("[data-rdec]");
+        const remove = event.target.closest("[data-rremove]");
+        if (!inc && !dec && !remove) return;
+
+        const control = inc || dec || remove;
+        const id = control.dataset.rinc || control.dataset.rdec || control.dataset.rremove;
+
+        if (inc) {
+          const item = ui.review.items.find((entry) => entry.id === id);
+          if (item) item.qty += 1;
+        } else if (dec) {
+          const item = ui.review.items.find((entry) => entry.id === id);
+          if (item) {
+            item.qty -= 1;
+            if (item.qty <= 0) ui.review.items = ui.review.items.filter((entry) => entry.id !== id);
+          }
+        } else {
+          ui.review.items = ui.review.items.filter((entry) => entry.id !== id);
+        }
+
+        renderReviewItems();
+        renderReviewTotals();
+      });
+
+      el.reviewType.addEventListener("change", () => {
+        if (!ui.review) return;
+        ui.review.type = el.reviewType.value;
+        syncReviewTableVisibility();
+        updateReviewMeta();
+      });
+
+      el.reviewCustomer.addEventListener("input", () => {
+        if (ui.review) ui.review.customer = el.reviewCustomer.value;
+      });
+      el.reviewPhone.addEventListener("input", () => {
+        if (ui.review) ui.review.phone = el.reviewPhone.value;
+      });
+      el.reviewTable.addEventListener("input", () => {
+        if (ui.review) ui.review.table = el.reviewTable.value;
+      });
+      el.reviewNote.addEventListener("input", () => {
+        if (ui.review) ui.review.note = el.reviewNote.value;
+      });
+      el.reviewPayment.addEventListener("change", () => {
+        if (ui.review) ui.review.payment = el.reviewPayment.value;
+      });
+
+      el.reviewDiscount.addEventListener("input", () => {
+        if (!ui.review) return;
+        const value = el.reviewDiscount.valueAsNumber;
+        ui.review.discount = Number.isFinite(value) ? clamp(value, 0, 100) : 0;
+        renderReviewTotals();
+      });
+
+      el.reviewDiscount.addEventListener("blur", () => {
+        if (ui.review) el.reviewDiscount.value = ui.review.discount;
+      });
+
+      el.reviewBack.addEventListener("click", () => closeReview(true));
+      el.confirmOrderBtn.addEventListener("click", confirmReviewOrder);
+
+      el.orderFilter.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-filter]");
+        if (!button) return;
+        ui.orderFilter = button.dataset.filter;
+        $$("#orderFilter .seg").forEach((seg) => {
+          seg.classList.toggle("is-active", seg.dataset.filter === ui.orderFilter);
+        });
+        renderOrders();
+      });
+
+      el.ordersBody.addEventListener("click", (event) => {
+        const action = event.target.closest("[data-act]");
+        if (action) {
+          if (action.dataset.act === "view") openInvoice(action.dataset.id);
+          else if (action.dataset.act === "pay") markPaid(action.dataset.id);
+          else if (action.dataset.act === "delete") deleteOrder(action.dataset.id);
+          return;
+        }
+
+        const row = event.target.closest("[data-order]");
+        if (row) openInvoice(row.dataset.order);
+      });
+
+      el.manageChips.addEventListener("click", (event) => {
+        const chip = event.target.closest("[data-manage-category]");
+        if (!chip) return;
+        ui.manageCategory = chip.dataset.manageCategory;
+        renderManageChips();
+        renderManageMenu();
+      });
+
+      el.addMenuItemBtn.addEventListener("click", () => openMenuItemModal(null));
+      el.miSaveBtn.addEventListener("click", saveMenuItem);
+
+      el.miDeleteBtn.addEventListener("click", () => {
+        if (ui.editingMenuItemId) deleteMenuItem(ui.editingMenuItemId);
+      });
+
+      el.menuBody.addEventListener("click", (event) => {
+        const action = event.target.closest("[data-act]");
+        if (!action) return;
+        if (action.dataset.act === "edit") openMenuItemModal(action.dataset.id);
+        else if (action.dataset.act === "delete") deleteMenuItem(action.dataset.id);
+      });
+
+      el.saveSettingsBtn.addEventListener("click", saveSettings);
+
+      el.printInvoiceBtn.addEventListener("click", () => window.print());
+
+      el.markPaidBtn.addEventListener("click", () => {
+        if (ui.activeOrderId) markPaid(ui.activeOrderId);
+      });
+
+      el.invoicePayment.addEventListener("change", () => {
+        const order = state.orders.find((entry) => entry.id === ui.activeOrderId);
+        if (!order) return;
+        order.payment = el.invoicePayment.value;
+        saveState();
+        renderInvoice();
+      });
+
+      $$(".overlay").forEach((overlay) => {
+        overlay.addEventListener("click", (event) => {
+          if (event.target === overlay) handleOverlayClose(overlay.id);
+        });
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+        const open = $$(".overlay:not([hidden])").pop();
+        if (open) handleOverlayClose(open.id);
+      });
+    }
+
+    /* ---------------- Boot ---------------- */
+
+    function tickClock() {
+      el.clock.textContent = new Date().toLocaleString(undefined, {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit"
+      });
+    }
+
+    function init() {
+      el.miCategory.innerHTML = CATEGORIES
+        .map((category) => `<option value="${category.id}">${category.label}</option>`)
+        .join("");
+
+      bindEvents();
+      syncOrderTypeUI();
+      renderAll();
+      tickClock();
+      window.setInterval(tickClock, 30000);
+    }
+
+    init();
+  })();
+  </script>
+</body>
+</html>
