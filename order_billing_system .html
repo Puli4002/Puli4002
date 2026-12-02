@@ -1,0 +1,1675 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SRK Food Ordering</title>
+
+    <style>
+        /* GENERAL STYLING */
+
+        * { 
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            color: #333;
+        }
+
+        header {
+            background: #e65100;
+            color: white;
+            padding: 22px;
+            text-align: center;
+        }
+
+        header h1 {
+            margin: 0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 15px;
+        }
+
+        .section {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px #ddd;
+        }
+
+        h2 {
+            color: #e65100;
+            margin-top: 0;
+        }
+
+        /* INPUTS */
+
+        input,
+        select {
+            width: 100%;
+            padding: 10px;
+            margin: 7px 0 12px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 15px;
+        }
+
+        label {
+            font-weight: bold;
+        }
+
+        /* BUTTONS */
+
+        button {
+            padding: 10px 14px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            background: #e65100;
+            color: white;
+            margin: 3px;
+            font-size: 14px;
+        }
+
+        button:hover {
+            opacity: 0.85;
+        }
+
+        .delete-button {
+            background: #d32f2f;
+        }
+
+        .edit-button {
+            background: #1976d2;
+        }
+
+        .secondary-button {
+            background: #616161;
+        }
+
+        .success-button {
+            background: #2e7d32;
+        }
+
+        /* MENU MANAGEMENT */
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 15px;
+        }
+
+        .form-grid button {
+            align-self: end;
+        }
+
+        /* FOOD MENU */
+
+        .menu-tools {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 15px;
+        }
+
+        .food-menu {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .food-card {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            background: #fffaf5;
+        }
+
+        .food-card h3 {
+            margin-top: 0;
+            color: #bf360c;
+        }
+
+        .food-card .price {
+            font-weight: bold;
+            font-size: 20px;
+        }
+
+        .category {
+            display: inline-block;
+            background: #ffe0b2;
+            color: #8d3b00;
+            padding: 5px 9px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        .food-card input {
+            margin-bottom: 5px;
+        }
+
+        /* SHOPPING CART */
+
+        .cart-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 0;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .cart-item .item-info {
+            flex: 1;
+        }
+
+        .cart-item input {
+            width: 80px;
+            margin: 0;
+        }
+
+        .bill-line {
+            display: flex;
+            justify-content: space-between;
+            padding: 7px 0;
+        }
+
+        .final-total {
+            font-size: 23px;
+            font-weight: bold;
+            color: #2e7d32;
+        }
+
+        .empty-message {
+            color: #777;
+            text-align: center;
+            padding: 15px;
+        }
+
+        .small-text {
+            color: #666;
+            font-size: 13px;
+        }
+
+        /* ORDER HISTORY */
+
+        .history-card {
+            border: 1px solid #ddd;
+            padding: 12px;
+            border-radius: 6px;
+            margin: 10px 0;
+        }
+
+        /* RESPONSIVE DESIGN */
+
+        @media (max-width: 800px) {
+            .food-menu {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 550px) {
+            .food-menu,
+            .form-grid,
+            .menu-tools {
+                grid-template-columns: 1fr;
+            }
+
+            .cart-item {
+                flex-wrap: wrap;
+            }
+
+            .container {
+                padding: 10px;
+            }
+
+            .section {
+                padding: 14px;
+            }
+        }
+
+        /* =====================================
+           PRINT ONLY THE ORDER BILL
+        ===================================== */
+
+        @media print {
+
+            /* Hide the complete page initially */
+            body * {
+                visibility: hidden !important;
+            }
+
+            /* Display only the final bill */
+            #billSection,
+            #billSection * {
+                visibility: visible !important;
+            }
+
+            /* Position the bill at the top */
+            #billSection {
+                display: block !important;
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                margin: 0;
+                padding: 25px;
+                border: none;
+                border-radius: 0;
+                box-shadow: none;
+                background: white;
+                color: black;
+            }
+
+            /* Hide buttons in the printed bill */
+            #billSection button {
+                display: none !important;
+            }
+
+            /* Improve printed heading */
+            #billSection h2 {
+                text-align: center;
+                color: black;
+                margin-bottom: 25px;
+            }
+
+            #billSection h3 {
+                color: black;
+            }
+
+            #billSection p {
+                color: black;
+                font-size: 14px;
+                line-height: 1.6;
+            }
+
+            #billSection .final-total {
+                font-size: 20px;
+                font-weight: bold;
+                color: black;
+                border-top: 1px solid black;
+                padding-top: 12px;
+            }
+
+            /* Remove screen backgrounds */
+            body {
+                background: white;
+                margin: 0;
+                padding: 0;
+            }
+
+            /* Improve print page layout */
+            @page {
+                size: auto;
+                margin: 15mm;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>SRK Food Ordering</h1>
+        <p>Manage your menu, orders and bills</p>
+    </header>
+
+    <main class="container">
+
+        <!-- MENU MANAGEMENT -->
+
+        <section class="section">
+
+            <h2>Manage Food Menu</h2>
+
+            <p>Add new food items or update existing food prices.</p>
+
+            <form id="foodForm">
+
+                <div class="form-grid">
+
+                    <div>
+                        <label for="foodName">Food Name</label>
+                        <input
+                            type="text"
+                            id="foodName"
+                            placeholder="Enter food name"
+                            maxlength="60"
+                            required
+                        >
+                    </div>
+
+                    <div>
+                        <label for="foodPrice">Price (₹)</label>
+                        <input
+                            type="number"
+                            id="foodPrice"
+                            placeholder="Enter price"
+                            min="0.01"
+                            max="1000000"
+                            step="0.01"
+                            required
+                        >
+                    </div>
+
+                    <div>
+                        <label for="foodCategory">Category</label>
+
+                        <select id="foodCategory">
+                            <option value="Snacks">Snacks</option>
+                            <option value="Meals">Meals</option>
+                            <option value="Drinks">Drinks</option>
+                            <option value="Desserts">Desserts</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="foodDescription">Description</label>
+                        <input
+                            type="text"
+                            id="foodDescription"
+                            placeholder="Optional description"
+                            maxlength="150"
+                        >
+                    </div>
+
+                </div>
+
+                <button type="submit" id="saveFoodButton">
+                    Add Food Item
+                </button>
+
+                <button
+                    type="button"
+                    class="secondary-button"
+                    id="cancelEditButton"
+                    onclick="cancelEdit()"
+                    hidden
+                >
+                    Cancel Edit
+                </button>
+
+            </form>
+
+            <p class="small-text">
+                Food names must be unique. Prices must be greater than zero.
+            </p>
+
+        </section>
+
+
+        <!-- FOOD MENU -->
+
+        <section class="section">
+
+            <h2>Food Menu</h2>
+
+            <div class="menu-tools">
+
+                <div>
+                    <label for="searchFood">Search Food</label>
+
+                    <input
+                        type="search"
+                        id="searchFood"
+                        placeholder="Search food by name..."
+                    >
+                </div>
+
+                <div>
+                    <label for="filterCategory">Filter Category</label>
+
+                    <select id="filterCategory">
+                        <option value="All">All Categories</option>
+                        <option value="Snacks">Snacks</option>
+                        <option value="Meals">Meals</option>
+                        <option value="Drinks">Drinks</option>
+                        <option value="Desserts">Desserts</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div id="foodMenu" class="food-menu"></div>
+
+        </section>
+
+
+        <!-- SHOPPING CART -->
+
+        <section class="section">
+
+            <h2>Shopping Cart</h2>
+
+            <div id="cartItems">
+                <p class="empty-message">Your cart is empty.</p>
+            </div>
+
+            <hr>
+
+            <div class="bill-line">
+                <span>Subtotal</span>
+                <span>₹<span id="subtotal">0.00</span></span>
+            </div>
+
+            <div class="bill-line">
+                <span>Menu Discount (10% on ₹500 or more)</span>
+                <span>- ₹<span id="discount">0.00</span></span>
+            </div>
+
+            <div class="bill-line">
+                <span>Coupon Discount</span>
+                <span>- ₹<span id="couponDiscount">0.00</span></span>
+            </div>
+
+            <div class="bill-line">
+                <span>GST (5% example rate)</span>
+                <span>₹<span id="tax">0.00</span></span>
+            </div>
+
+            <hr>
+
+            <div class="bill-line final-total">
+                <span>Final Amount</span>
+                <span>₹<span id="finalAmount">0.00</span></span>
+            </div>
+
+            <h3>Apply Coupon</h3>
+
+            <label for="couponCode">Coupon Code</label>
+
+            <input
+                type="text"
+                id="couponCode"
+                placeholder="Enter CouponCode"
+            >
+
+            <button
+                type="button"
+                class="edit-button"
+                onclick="applyCoupon()"
+            >
+                Apply Coupon
+            </button>
+
+            <p id="couponMessage" class="small-text"></p>
+
+            <br>
+
+            <button
+                type="button"
+                class="success-button"
+                onclick="generateBill()"
+            >
+                Place Order & Generate Bill
+            </button>
+
+            <button
+                type="button"
+                class="delete-button"
+                onclick="clearCart()"
+            >
+                Clear Cart
+            </button>
+
+        </section>
+
+
+        <!-- FINAL BILL -->
+
+        <section class="section" id="billSection" hidden>
+
+            <h2>Order Bill</h2>
+
+            <div id="billDetails"></div>
+
+            <!-- UPDATED PRINT BUTTON -->
+
+            <button
+                type="button"
+                onclick="printBill()"
+                class="edit-button"
+            >
+                Print Bill
+            </button>
+
+        </section>
+
+
+        <!-- ORDER HISTORY -->
+
+        <section class="section">
+
+            <h2>Order History</h2>
+
+            <div id="orderHistory">
+                <p class="empty-message">No completed orders yet.</p>
+            </div>
+
+            <button
+                type="button"
+                class="secondary-button"
+                onclick="clearHistory()"
+            >
+                Clear Order History
+            </button>
+
+        </section>
+
+    </main>
+
+
+    <script>
+
+        // 1. INITIAL DATA
+
+        const defaultMenu = [
+            {
+                id: 1,
+                name: "Pizza",
+                price: 280,
+                category: "Snacks",
+                description: "Delicious cheese pizza"
+            },
+            {
+                id: 2,
+                name: "Burger",
+                price: 150,
+                category: "Snacks",
+                description: "Fresh vegetable burger"
+            },
+            {
+                id: 3,
+                name: "Biryani",
+                price: 250,
+                category: "Meals",
+                description: "Aromatic biryani"
+            },
+            {
+                id: 4,
+                name: "Coke",
+                price: 50,
+                category: "Drinks",
+                description: "Chilled soft drink"
+            },
+            {
+                id: 5,
+                name: "Ice Cream",
+                price: 80,
+                category: "Desserts",
+                description: "Sweet and creamy dessert"
+            }
+        ];
+
+        function loadMenu() {
+            try {
+                const savedMenu = localStorage.getItem("foodMenu");
+
+                if (savedMenu === null) {
+                    return defaultMenu.map(function(food) {
+                        return { ...food };
+                    });
+                }
+
+                const parsedMenu = JSON.parse(savedMenu);
+
+                if (
+                    !Array.isArray(parsedMenu) ||
+                    !parsedMenu.every(function(food) {
+                        return food &&
+                            Number.isSafeInteger(food.id) &&
+                            typeof food.name === "string" &&
+                            food.name.trim() !== "" &&
+                            Number.isFinite(food.price) &&
+                            food.price > 0 &&
+                            ["Snacks", "Meals", "Drinks", "Desserts"]
+                                .includes(food.category);
+                    })
+                ) {
+                    return defaultMenu.map(function(food) {
+                        return { ...food };
+                    });
+                }
+
+                return parsedMenu;
+
+            } catch (error) {
+                return defaultMenu.map(function(food) {
+                    return { ...food };
+                });
+            }
+        }
+
+        function loadHistory() {
+            try {
+                const savedHistory = localStorage.getItem("orderHistory");
+
+                if (savedHistory === null) {
+                    return [];
+                }
+
+                const parsedHistory = JSON.parse(savedHistory);
+
+                return Array.isArray(parsedHistory) ? parsedHistory : [];
+
+            } catch (error) {
+                return [];
+            }
+        }
+
+        let menu = loadMenu();
+
+        let cart = [];
+
+        let orderHistory = loadHistory();
+
+        let editingFoodId = null;
+
+        let nextFoodId = Math.max(
+            0,
+            ...menu.map(function(food) {
+                return food.id;
+            })
+        ) + 1;
+
+        let couponApplied = false;
+
+        const GST_RATE = 0.05;
+
+        const DISCOUNT_RATE = 0.10;
+
+        const DISCOUNT_LIMIT = 500;
+
+        const COUPON_CODE = "PULI13";
+
+        const COUPON_AMOUNT = 150;
+
+
+        // 2. SAVE MENU
+
+        function saveMenu() {
+            try {
+                localStorage.setItem("foodMenu", JSON.stringify(menu));
+                return true;
+            } catch (error) {
+                alert("Unable to save menu in this browser.");
+                return false;
+            }
+        }
+
+
+        // 3. SAVE ORDER HISTORY
+
+        function saveHistory() {
+            try {
+                localStorage.setItem(
+                    "orderHistory",
+                    JSON.stringify(orderHistory)
+                );
+
+                return true;
+
+            } catch (error) {
+                alert("Unable to save order history in this browser.");
+                return false;
+            }
+        }
+
+
+        // 4. DISPLAY FOOD MENU
+
+        function displayMenu() {
+
+            const foodMenu = document.getElementById("foodMenu");
+
+            const searchText = document
+                .getElementById("searchFood")
+                .value
+                .trim()
+                .toLowerCase();
+
+            const category = document
+                .getElementById("filterCategory")
+                .value;
+
+            foodMenu.innerHTML = "";
+
+            const filteredMenu = menu.filter(function(food) {
+
+                const matchesName = food.name
+                    .toLowerCase()
+                    .includes(searchText);
+
+                const matchesCategory =
+                    category === "All" ||
+                    food.category === category;
+
+                return matchesName && matchesCategory;
+            });
+
+            if (filteredMenu.length === 0) {
+
+                foodMenu.textContent = "No food items found.";
+
+                return;
+            }
+
+            filteredMenu.forEach(function(food) {
+
+                const card = document.createElement("div");
+
+                card.className = "food-card";
+
+                const title = document.createElement("h3");
+
+                title.textContent = food.name;
+
+                const badge = document.createElement("span");
+
+                badge.className = "category";
+
+                badge.textContent = food.category;
+
+                const description = document.createElement("p");
+
+                description.textContent =
+                    food.description || "No description available.";
+
+                const price = document.createElement("p");
+
+                price.className = "price";
+
+                price.textContent = "₹" + food.price.toFixed(2);
+
+                const quantityLabel = document.createElement("label");
+
+                quantityLabel.textContent = "Quantity";
+
+                const quantityInput = document.createElement("input");
+
+                quantityInput.type = "number";
+
+                quantityInput.min = "1";
+
+                quantityInput.step = "1";
+
+                quantityInput.max = "1000";
+
+                quantityInput.value = "1";
+
+                quantityInput.id = "quantity-" + food.id;
+
+                const addButton = document.createElement("button");
+
+                addButton.textContent = "Add to Cart";
+
+                addButton.addEventListener("click", function() {
+                    addToCart(food.id);
+                });
+
+                const editButton = document.createElement("button");
+
+                editButton.textContent = "Edit Food";
+
+                editButton.className = "edit-button";
+
+                editButton.addEventListener("click", function() {
+                    editFood(food.id);
+                });
+
+                const deleteButton = document.createElement("button");
+
+                deleteButton.textContent = "Delete Food";
+
+                deleteButton.className = "delete-button";
+
+                deleteButton.addEventListener("click", function() {
+                    deleteFood(food.id);
+                });
+
+                card.appendChild(title);
+
+                card.appendChild(badge);
+
+                card.appendChild(description);
+
+                card.appendChild(price);
+
+                card.appendChild(quantityLabel);
+
+                card.appendChild(quantityInput);
+
+                card.appendChild(addButton);
+
+                card.appendChild(editButton);
+
+                card.appendChild(deleteButton);
+
+                foodMenu.appendChild(card);
+            });
+        }
+
+
+        // 5. ADD OR UPDATE FOOD ITEM
+
+        document.getElementById("foodForm").addEventListener(
+            "submit",
+            function(event) {
+
+                event.preventDefault();
+
+                const name = document
+                    .getElementById("foodName")
+                    .value
+                    .trim();
+
+                const price = Number(
+                    document.getElementById("foodPrice").value
+                );
+
+                const category = document
+                    .getElementById("foodCategory")
+                    .value;
+
+                const description = document
+                    .getElementById("foodDescription")
+                    .value
+                    .trim();
+
+                if (
+                    name === "" ||
+                    !Number.isFinite(price) ||
+                    price <= 0 ||
+                    price > 1000000
+                ) {
+                    alert("Enter a valid food name and price.");
+                    return;
+                }
+
+                const duplicate = menu.some(function(food) {
+
+                    return food.name.toLowerCase() === name.toLowerCase() &&
+                        food.id !== editingFoodId;
+                });
+
+                if (duplicate) {
+
+                    alert("This food item already exists.");
+
+                    return;
+                }
+
+                const oldMenu = menu.map(function(food) {
+                    return { ...food };
+                });
+
+                if (editingFoodId !== null) {
+
+                    const food = menu.find(function(item) {
+                        return item.id === editingFoodId;
+                    });
+
+                    if (!food) {
+                        alert("Food item not found.");
+                        cancelEdit();
+                        return;
+                    }
+
+                    food.name = name;
+
+                    food.price = price;
+
+                    food.category = category;
+
+                    food.description = description;
+
+                    cart.forEach(function(item) {
+
+                        if (item.foodId === food.id) {
+
+                            item.name = food.name;
+
+                            item.price = food.price;
+
+                            item.total = item.price * item.quantity;
+                        }
+                    });
+
+                    alert("Food item updated successfully.");
+
+                } else {
+
+                    const newFood = {
+                        id: nextFoodId++,
+                        name: name,
+                        price: price,
+                        category: category,
+                        description: description
+                    };
+
+                    menu.push(newFood);
+
+                    alert("New food item added successfully.");
+                }
+
+                if (!saveMenu()) {
+
+                    menu = oldMenu;
+
+                    displayMenu();
+
+                    displayCart();
+
+                    return;
+                }
+
+                cancelEdit();
+
+                invalidateBill();
+
+                displayMenu();
+
+                displayCart();
+
+                calculateTotals();
+            }
+        );
+
+
+        // 6. EDIT FOOD ITEM
+
+        function editFood(id) {
+
+            const food = menu.find(function(item) {
+                return item.id === id;
+            });
+
+            if (!food) {
+                return;
+            }
+
+            editingFoodId = id;
+
+            document.getElementById("foodName").value = food.name;
+
+            document.getElementById("foodPrice").value = food.price;
+
+            document.getElementById("foodCategory").value = food.category;
+
+            document.getElementById("foodDescription").value =
+                food.description || "";
+
+            document.getElementById("saveFoodButton").textContent =
+                "Update Food Item";
+
+            document.getElementById("cancelEditButton").hidden = false;
+
+            document.getElementById("foodForm").scrollIntoView({
+                behavior: "smooth"
+            });
+        }
+
+
+        // 7. CANCEL EDIT
+
+        function cancelEdit() {
+
+            editingFoodId = null;
+
+            document.getElementById("foodForm").reset();
+
+            document.getElementById("saveFoodButton").textContent =
+                "Add Food Item";
+
+            document.getElementById("cancelEditButton").hidden = true;
+        }
+
+
+        // 8. DELETE FOOD ITEM
+
+        function deleteFood(id) {
+
+            const food = menu.find(function(item) {
+                return item.id === id;
+            });
+
+            if (!food) {
+                return;
+            }
+
+            const confirmed = confirm(
+                "Delete " + food.name + " from the menu?"
+            );
+
+            if (!confirmed) {
+                return;
+            }
+
+            const oldMenu = menu.map(function(item) {
+                return { ...item };
+            });
+
+            menu = menu.filter(function(item) {
+                return item.id !== id;
+            });
+
+            if (!saveMenu()) {
+
+                menu = oldMenu;
+
+                displayMenu();
+
+                return;
+            }
+
+            cart = cart.filter(function(item) {
+                return item.foodId !== id;
+            });
+
+            if (editingFoodId === id) {
+                cancelEdit();
+            }
+
+            invalidateBill();
+
+            displayMenu();
+
+            displayCart();
+
+            calculateTotals();
+
+            alert("Food item deleted successfully.");
+        }
+
+
+        // 9. SEARCH AND CATEGORY FILTER
+
+        document.getElementById("searchFood").addEventListener(
+            "input",
+            displayMenu
+        );
+
+        document.getElementById("filterCategory").addEventListener(
+            "change",
+            displayMenu
+        );
+
+
+        // 10. ADD TO CART
+
+        function addToCart(foodId) {
+
+            const food = menu.find(function(item) {
+                return item.id === foodId;
+            });
+
+            if (!food) {
+                alert("Food item not found.");
+                return;
+            }
+
+            const input = document.getElementById(
+                "quantity-" + foodId
+            );
+
+            const quantity = Number(input.value);
+
+            if (
+                input.value.trim() === "" ||
+                !Number.isSafeInteger(quantity) ||
+                quantity <= 0 ||
+                quantity > 1000
+            ) {
+                alert("Enter a quantity between 1 and 1000.");
+                return;
+            }
+
+            const existingItem = cart.find(function(item) {
+                return item.foodId === foodId;
+            });
+
+            if (existingItem) {
+
+                if (existingItem.quantity + quantity > 1000) {
+                    alert("Maximum quantity is 1000 per food item.");
+                    return;
+                }
+
+                existingItem.quantity += quantity;
+
+                existingItem.total =
+                    existingItem.price * existingItem.quantity;
+
+            } else {
+
+                cart.push({
+                    foodId: food.id,
+                    name: food.name,
+                    price: food.price,
+                    quantity: quantity,
+                    total: food.price * quantity
+                });
+            }
+
+            invalidateBill();
+
+            displayCart();
+
+            calculateTotals();
+        }
+
+
+        // 11. DISPLAY CART
+
+        function displayCart() {
+
+            const cartItems = document.getElementById("cartItems");
+
+            cartItems.innerHTML = "";
+
+            if (cart.length === 0) {
+
+                cartItems.textContent = "Your cart is empty.";
+
+                return;
+            }
+
+            cart.forEach(function(item) {
+
+                const row = document.createElement("div");
+
+                row.className = "cart-item";
+
+                const info = document.createElement("div");
+
+                info.className = "item-info";
+
+                info.textContent =
+                    item.name + " — ₹" + item.price.toFixed(2);
+
+                const quantityInput = document.createElement("input");
+
+                quantityInput.type = "number";
+
+                quantityInput.min = "1";
+
+                quantityInput.max = "1000";
+
+                quantityInput.step = "1";
+
+                quantityInput.value = item.quantity;
+
+                quantityInput.setAttribute(
+                    "aria-label",
+                    "Quantity for " + item.name
+                );
+
+                quantityInput.addEventListener("change", function() {
+
+                    updateQuantity(item.foodId, quantityInput.value);
+                });
+
+                const total = document.createElement("strong");
+
+                total.textContent = "₹" + item.total.toFixed(2);
+
+                const removeButton = document.createElement("button");
+
+                removeButton.textContent = "Remove";
+
+                removeButton.className = "delete-button";
+
+                removeButton.addEventListener("click", function() {
+                    removeFromCart(item.foodId);
+                });
+
+                row.appendChild(info);
+
+                row.appendChild(quantityInput);
+
+                row.appendChild(total);
+
+                row.appendChild(removeButton);
+
+                cartItems.appendChild(row);
+            });
+        }
+
+
+        // 12. UPDATE QUANTITY
+
+        function updateQuantity(foodId, value) {
+
+            const quantity = Number(value);
+
+            if (
+                String(value).trim() === "" ||
+                !Number.isSafeInteger(quantity) ||
+                quantity <= 0 ||
+                quantity > 1000
+            ) {
+                alert("Enter a quantity between 1 and 1000.");
+
+                displayCart();
+
+                return;
+            }
+
+            const item = cart.find(function(order) {
+                return order.foodId === foodId;
+            });
+
+            if (!item) {
+                return;
+            }
+
+            item.quantity = quantity;
+
+            item.total = item.price * quantity;
+
+            invalidateBill();
+
+            displayCart();
+
+            calculateTotals();
+        }
+
+
+        // 13. REMOVE FROM CART
+
+        function removeFromCart(foodId) {
+
+            cart = cart.filter(function(item) {
+                return item.foodId !== foodId;
+            });
+
+            invalidateBill();
+
+            displayCart();
+
+            calculateTotals();
+        }
+
+
+        // 14. CALCULATE TOTALS
+
+        function calculateTotals() {
+
+            let subtotal = 0;
+
+            cart.forEach(function(item) {
+                subtotal += item.total;
+            });
+
+            let discount = 0;
+
+            if (subtotal >= DISCOUNT_LIMIT) {
+
+                discount = subtotal * DISCOUNT_RATE;
+            }
+
+            let couponDiscount = 0;
+
+            if (couponApplied && subtotal > 0) {
+
+                couponDiscount = Math.min(
+                    COUPON_AMOUNT,
+                    subtotal - discount
+                );
+            }
+
+            const taxableAmount = Math.max(
+                0,
+                subtotal - discount - couponDiscount
+            );
+
+            const tax = taxableAmount * GST_RATE;
+
+            const finalAmount = taxableAmount + tax;
+
+            document.getElementById("subtotal").textContent =
+                subtotal.toFixed(2);
+
+            document.getElementById("discount").textContent =
+                discount.toFixed(2);
+
+            document.getElementById("couponDiscount").textContent =
+                couponDiscount.toFixed(2);
+
+            document.getElementById("tax").textContent =
+                tax.toFixed(2);
+
+            document.getElementById("finalAmount").textContent =
+                finalAmount.toFixed(2);
+
+            return {
+                subtotal: subtotal,
+                discount: discount,
+                couponDiscount: couponDiscount,
+                tax: tax,
+                finalAmount: finalAmount
+            };
+        }
+
+
+        // 15. APPLY COUPON
+
+        function applyCoupon() {
+
+            const enteredCode = document
+                .getElementById("couponCode")
+                .value
+                .trim();
+
+            const message = document.getElementById("couponMessage");
+
+            if (enteredCode === COUPON_CODE) {
+
+                if (cart.length === 0) {
+
+                    message.textContent =
+                        "Add food items before applying the coupon.";
+
+                    couponApplied = false;
+
+                } else {
+
+                    couponApplied = true;
+
+                    message.textContent =
+                        "Coupon applied! discount added.";
+                }
+
+            } else {
+
+                couponApplied = false;
+
+                message.textContent = "Invalid coupon code.";
+            }
+
+            invalidateBill();
+
+            calculateTotals();
+        }
+
+
+        // 16. INVALIDATE OLD BILL
+
+        function invalidateBill() {
+
+            document.getElementById("billSection").hidden = true;
+        }
+
+
+        // 17. GENERATE BILL AND PLACE ORDER
+
+        function generateBill() {
+
+            if (cart.length === 0) {
+
+                alert("Please add items to the cart first.");
+
+                return;
+            }
+
+            const totals = calculateTotals();
+
+            const order = {
+                orderNumber: Date.now(),
+                date: new Date().toLocaleString(),
+                items: cart.map(function(item) {
+                    return { ...item };
+                }),
+                subtotal: totals.subtotal,
+                discount: totals.discount,
+                couponDiscount: totals.couponDiscount,
+                tax: totals.tax,
+                finalAmount: totals.finalAmount
+            };
+
+            orderHistory.unshift(order);
+
+            if (!saveHistory()) {
+
+                orderHistory.shift();
+
+                return;
+            }
+
+            displayBill(order);
+
+            displayHistory();
+
+            cart = [];
+
+            couponApplied = false;
+
+            document.getElementById("couponCode").value = "";
+
+            document.getElementById("couponMessage").textContent = "";
+
+            displayCart();
+
+            calculateTotals();
+
+            document.getElementById("billSection").hidden = false;
+
+            document.getElementById("billSection").scrollIntoView({
+                behavior: "smooth"
+            });
+        }
+
+
+        // 18. DISPLAY BILL
+
+        function displayBill(order) {
+
+            const billDetails = document.getElementById("billDetails");
+
+            billDetails.innerHTML = "";
+
+            const heading = document.createElement("h3");
+
+            heading.textContent = "Order #" + order.orderNumber;
+
+            billDetails.appendChild(heading);
+
+            const date = document.createElement("p");
+
+            date.textContent = "Date: " + order.date;
+
+            billDetails.appendChild(date);
+
+            order.items.forEach(function(item) {
+
+                const line = document.createElement("p");
+
+                line.textContent =
+                    item.name + " x " + item.quantity +
+                    " = ₹" + item.total.toFixed(2);
+
+                billDetails.appendChild(line);
+            });
+
+            const separator = document.createElement("hr");
+
+            billDetails.appendChild(separator);
+
+            const summary = [
+                ["Subtotal", order.subtotal],
+                ["Menu Discount", -order.discount],
+                ["Coupon Discount", -order.couponDiscount],
+                ["GST", order.tax],
+                ["Final Amount", order.finalAmount]
+            ];
+
+            summary.forEach(function(entry) {
+
+                const line = document.createElement("p");
+
+                line.textContent =
+                    entry[0] + ": ₹" + entry[1].toFixed(2);
+
+                if (entry[0] === "Final Amount") {
+
+                    line.className = "final-total";
+                }
+
+                billDetails.appendChild(line);
+            });
+
+            const thanks = document.createElement("p");
+
+            thanks.textContent = "Thank you for ordering!";
+
+            billDetails.appendChild(thanks);
+        }
+
+
+        // ==========================================
+        // 19. PRINT ONLY THE ORDER BILL
+        // ==========================================
+
+        function printBill() {
+
+            const billSection = document.getElementById("billSection");
+
+            if (billSection.hidden) {
+
+                alert("Please generate a bill before printing.");
+
+                return;
+            }
+
+            window.print();
+        }
+
+
+        // 20. CLEAR CART
+
+        function clearCart() {
+
+            if (cart.length === 0) {
+
+                alert("Your cart is already empty.");
+
+                return;
+            }
+
+            if (confirm("Are you sure you want to clear the cart?")) {
+
+                cart = [];
+
+                couponApplied = false;
+
+                document.getElementById("couponCode").value = "";
+
+                document.getElementById("couponMessage").textContent = "";
+
+                invalidateBill();
+
+                displayCart();
+
+                calculateTotals();
+            }
+        }
+
+
+        // 21. DISPLAY ORDER HISTORY
+
+        function displayHistory() {
+
+            const historyDiv = document.getElementById("orderHistory");
+
+            historyDiv.innerHTML = "";
+
+            if (orderHistory.length === 0) {
+
+                historyDiv.textContent = "No completed orders yet.";
+
+                return;
+            }
+
+            orderHistory.forEach(function(order) {
+
+                const card = document.createElement("div");
+
+                card.className = "history-card";
+
+                const title = document.createElement("h3");
+
+                title.textContent = "Order #" + order.orderNumber;
+
+                const date = document.createElement("p");
+
+                date.textContent = order.date;
+
+                const total = document.createElement("p");
+
+                total.textContent =
+                    "Total: ₹" + order.finalAmount.toFixed(2);
+
+                card.appendChild(title);
+
+                card.appendChild(date);
+
+                card.appendChild(total);
+
+                historyDiv.appendChild(card);
+            });
+        }
+
+
+        // 22. CLEAR ORDER HISTORY
+
+        function clearHistory() {
+
+            if (orderHistory.length === 0) {
+
+                alert("Order history is already empty.");
+
+                return;
+            }
+
+            if (confirm("Delete all order history?")) {
+
+                const oldHistory = orderHistory;
+
+                orderHistory = [];
+
+                if (!saveHistory()) {
+
+                    orderHistory = oldHistory;
+
+                    return;
+                }
+
+                displayHistory();
+            }
+        }
+
+
+        // 23. START APPLICATION
+
+        displayMenu();
+
+        displayCart();
+
+        calculateTotals();
+
+        displayHistory();
+
+    </script>
+
+</body>
+
+</html>
+
